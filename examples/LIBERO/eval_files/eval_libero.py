@@ -11,6 +11,26 @@ import time
 
 import imageio
 import numpy as np
+import torch
+try:
+    # For newer torch versions that require safe globals for weights_only=True
+    import numpy as np
+    from numpy.core.multiarray import _reconstruct
+    safe_list = [_reconstruct, np.ndarray, np.dtype]
+    if hasattr(np, "dtypes"):
+        safe_list.extend([np.dtypes.Float64DType, np.dtypes.Int64DType])
+    torch.serialization.add_safe_globals(safe_list)
+except ImportError:
+    try:
+        import numpy as np
+        from numpy._core.multiarray import _reconstruct
+        safe_list = [_reconstruct, np.ndarray, np.dtype]
+        if hasattr(np, "dtypes"):
+            safe_list.extend([np.dtypes.Float64DType, np.dtypes.Int64DType])
+        torch.serialization.add_safe_globals(safe_list)
+    except ImportError:
+        torch.serialization.add_safe_globals([np.ndarray, np.dtype])
+
 import tqdm
 import tyro
 from libero.libero import benchmark, get_libero_path

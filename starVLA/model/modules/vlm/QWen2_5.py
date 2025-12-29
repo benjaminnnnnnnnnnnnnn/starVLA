@@ -84,10 +84,23 @@ class _QWen_VL_Interface(nn.Module):
 
         qwenvl_config = config.framework.get("qwenvl", {})
         model_id = qwenvl_config.get("base_vlm", "Qwen/Qwen2.5-VL-3B-Instruct")
+        
+        # Convert relative paths to absolute paths for HuggingFace compatibility
+        import os
+        if model_id.startswith('./') or model_id.startswith('../'):
+            model_id = os.path.abspath(model_id)
+
+        attn_implementation = qwenvl_config.get("attn_implementation", "flash_attention_2")
+        if attn_implementation == "flash_attention_2":
+            try:
+                import flash_attn
+            except (ImportError, RuntimeError) as e:
+                print(f"[*] flash_attn failed to load ({e}), falling back to sdpa")
+                attn_implementation = "sdpa"
 
         model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
             model_id,
-            attn_implementation="flash_attention_2",
+            attn_implementation=attn_implementation,
             torch_dtype="auto",
         )
         processor = AutoProcessor.from_pretrained(model_id)
